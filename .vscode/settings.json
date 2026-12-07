@@ -1,0 +1,6 @@
+{
+  "emmet.showSuggestionsAsSnippets": true,
+  "emmet.triggerExpansionOnTab": true,
+  "editor.snippetSuggestions": "top",
+  "editor.acceptSuggestionOnEnter": "on"
+}
