@@ -1,7 +1,7 @@
-import Login from "./Login";
+import Login from "../components/pages/Login";
 export default function Home() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-between p-24">
+    <main>
       <Login />
     </main>
   );
