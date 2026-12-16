@@ -1,4 +1,5 @@
 "use client";
+import { useState, type FormEvent } from "react";
 import {
   Card,
   CardAction,
@@ -14,6 +15,58 @@ import { Button } from "@/components/ui/button";
 import { ModeToggle } from "@/components/ui/ModeToggle";
 
 export default function Login() {
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const loginRequest = {
+      email: String(formData.get("email") ?? ""),
+      password: String(formData.get("password") ?? ""),
+    };
+
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
+      const response = await fetch("http://localhost:8080/api/v1/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(loginRequest),
+      });
+
+      if (response.status === 401) {
+        setErrorMessage("Invalid email or password.");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(`Login request failed with status ${response.status}`);
+      }
+
+      const data: unknown = await response.json();
+      if (
+        typeof data !== "object" ||
+        data === null ||
+        !("userId" in data) ||
+        typeof data.userId !== "number" ||
+        !Number.isSafeInteger(data.userId) ||
+        data.userId < 1
+      ) {
+        throw new Error("The login response did not contain a valid user ID.");
+      }
+
+      window.location.assign(`/dashboard/${data.userId}`);
+    } catch (error) {
+      console.error("Login request failed:", error);
+      setErrorMessage("Could not log in. Check that the backend is running and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   return (
     <main className="flex flex-row">
       <div className="bg-blue-500 flex flex-col items-center  justify-center px-10 py-10 w-1/2 h-screen">
@@ -34,12 +87,19 @@ export default function Login() {
                 <Button variant="link">Sign Up</Button>
               </CardAction>
             </CardHeader>
-            <CardContent>
-              <form>
+            <form onSubmit={handleSubmit}>
+              <CardContent>
                 <div className="flex flex-col gap-6">
                   <div className="grid gap-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="m@example.com" required />
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      placeholder="m@example.com"
+                      autoComplete="email"
+                      required
+                    />
                   </div>
                   <div className="grid gap-2">
                     <div className="flex items-center">
@@ -51,19 +111,28 @@ export default function Login() {
                         Forgot your password?
                       </a>
                     </div>
-                    <Input id="password" type="password" required />
+                    <Input
+                      id="password"
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                    />
                   </div>
                 </div>
-              </form>
-            </CardContent>
-            <CardFooter className="flex-col gap-2">
-              <Button type="submit" className="w-full">
-                Login
-              </Button>
-              <Button variant="outline" className="w-full">
-                Login with Google
-              </Button>
-            </CardFooter>
+                {errorMessage && (
+                  <p className="mt-4 text-sm text-destructive" role="alert">
+                    {errorMessage}
+                  </p>
+                )}
+              </CardContent>
+              <br />
+              <CardFooter className="flex-col gap-2">
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? "Logging in..." : "Login"}
+                </Button>
+              </CardFooter>
+            </form>
           </Card>
         </span>
       </div>
